@@ -14,3 +14,24 @@ add_executable(lab3
 
 add_executable(lab4
      sem1/lab4.cpp)
+
+add_executable(ex1 
+     sem1/tasks/ex1.cpp)
+
+add_executable(ex2 
+     sem1/tasks/ex2.cpp)
+
+add_executable(sum_rows_matrix
+     sem1/tasks/sum_rows_matrix.cpp)
+
+add_executable(hollow_quad
+     sem1/tasks/hollow_quad.cpp)
+
+add_executable(bubble_sort
+     sem1/tasks/bubble_sort.cpp)
+
+add_executable(insertion_sort
+     sem1/tasks/insert_sort.cpp)
+
+add_executable(selection_sort
+     sem1/tasks/selection_sort.cpp)

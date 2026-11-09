@@ -4,7 +4,7 @@
 using namespace std;
 
 int main() {
-    setlocale(LC_ALL, "Russian");
+    setlocale(LC_ALL, ".65001");
     
     const size_t m = 3;
     const size_t n = 3;

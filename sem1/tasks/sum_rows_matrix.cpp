@@ -4,8 +4,6 @@
 using namespace std;
 
 int main() {
-    setlocale(LC_ALL, "Russian");
-    
     const size_t rows = 2;
     const size_t cols = 3;
     
