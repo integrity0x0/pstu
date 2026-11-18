@@ -4,7 +4,7 @@
 using namespace std;
 
 int main() {
-  setlocale(LC_ALL, "Russian");
+  setlocale(LC_ALL, "ru");
 
   bool isUnordered = false;
   int a, b;

@@ -15,6 +15,21 @@ add_executable(lab3
 add_executable(lab4
      sem1/lab4.cpp)
 
+add_executable(lab5
+     sem1/lab5.cpp)
+
+add_executable(lab6
+     sem1/lab6.cpp)
+
+add_executable(lab7_1
+     sem1/lab7/task1.cpp)
+
+add_executable(lab7_2
+     sem1/lab7/task2.cpp)
+
+add_executable(hanoi
+     sem1/hanoi.cpp)
+
 add_executable(ex1 
      sem1/tasks/ex1.cpp)
 

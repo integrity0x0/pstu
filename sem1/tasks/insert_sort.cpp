@@ -14,14 +14,11 @@ int main() {
   for (size_t i = 1; i < n; i++) {
     int temp = arr[i];
     int j = static_cast<int>(i) - 1;
-    bool flag = true;  // true, пока место для temp ещё не найдено
-    while (j >= 0 && flag) {
-      if (arr[j] > temp) {
-        arr[j + 1] = arr[j];
-        j--;
-      } else {
-        flag = false;  // нашли место, выходим из сдвига
-      }
+    bool f = j >= 0 && arr[j] > temp; 
+    while (f) {
+      arr[j + 1] = arr[j];
+      j--;
+      f = (j >= 0 && arr[j] > temp);
     }
     arr[j + 1] = temp;
   }
