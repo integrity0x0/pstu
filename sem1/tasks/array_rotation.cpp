@@ -1,7 +1,7 @@
 #include <algorithm>
-#include <array>
 #include <cstddef>
 #include <iostream>
+#include <array>
 #include <span>
 
 static void Rotate(std::span<int32_t> arr, size_t k) {
@@ -15,7 +15,7 @@ static void Rotate(std::span<int32_t> arr, size_t k) {
   }
 }
 
-int main() {
+int main() { 
   size_t k = 0;
   std::cin >> k;
 

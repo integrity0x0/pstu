@@ -74,10 +74,8 @@ int main() {
     }
   }
 
-  if (ok && stack.Empty())
-    cout << "Correct\n";
-  else
-    cout << "Incorrect\n";
+  if (ok && stack.Empty()) cout << "Correct\n";
+  else cout << "Incorrect\n";
 
   return 0;
 }

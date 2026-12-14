@@ -25,7 +25,7 @@ add_executable(lab7_1
      sem1/lab7/task1.cpp)
 
 add_executable(lab7_2
-     sem1/lab7/task2.cpp)
+     sem1/lab7_2.cpp)
 
 add_executable(lab11_1
      sem1/lab11/lab11_1.cpp)
