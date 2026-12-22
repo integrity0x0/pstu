@@ -30,6 +30,12 @@ add_executable(lab7_2
 add_executable(lab11_1
      sem1/lab11/lab11_1.cpp)
 
+add_executable(lab11_2
+     sem1/lab11/lab11_2.cpp)
+
+add_executable(lab11_3
+     sem1/lab11/lab11_3.cpp)
+
 add_executable(hanoi
      sem1/hanoi.cpp)
 

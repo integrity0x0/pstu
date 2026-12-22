@@ -1,511 +1,168 @@
-
 #include <array>
-#include <cstddef>
-#include <cstdint>
+#include <clocale>
 #include <iostream>
+#include <span>
 
-constexpr size_t kNpos = SIZE_MAX;
+#include "Stack.h"
 
-constexpr size_t kSize = 8;
-constexpr std::array<int32_t, kSize> values = {1, 6, 2, 7, 5, 4, 1, 0};
-
-constexpr size_t kIndex = 2;
-constexpr size_t kK = 3;
-constexpr std::array<int32_t, kK> kNewValues = {10, 20, 30};
-
-// ============================================================
-// Односвязный стек
-// ============================================================
-
-struct SinglyNode {
-  int32_t data;
-  SinglyNode* next;
-
-  explicit SinglyNode(int32_t value) : data(value), next(nullptr) {}
-};
-
-struct SinglyStack {
-  SinglyNode* head = nullptr;
-  size_t size_ = 0;
-
-  ~SinglyStack() { Clear(); }
-
-  void Push(int32_t value) {
-    SinglyNode* node = new SinglyNode(value);
-    node->next = head;
-    head = node;
-    ++size_;
-  }
-
-  bool Pop(int32_t& value) {
-    if (!head) {
-      return false;
-    }
-
-    SinglyNode* node = head;
-    value = node->data;
-    head = node->next;
-
-    delete node;
-    --size_;
-
-    return true;
-  }
-
-  bool Head(int32_t& value) const {
-    if (!head) {
-      return false;
-    }
-
-    value = head->data;
-    return true;
-  }
-
-  size_t Size() const { return size_; }
-
-  bool Empty() const { return size_ == 0; }
-
-  void Clear() {
-    int32_t value;
-    while (Pop(value)) {
-    }
-  }
-};
-
-// ============================================================
-// Двусвязный стек
-// ============================================================
-
-struct DoublyNode {
-  int32_t data;
-  DoublyNode* next;
-  DoublyNode* prev;
-
-  explicit DoublyNode(int32_t value) : data(value), next(nullptr), prev(nullptr) {}
-};
-
-struct DoublyStack {
-  DoublyNode* head = nullptr;
-  size_t size_ = 0;
-
-  ~DoublyStack() { Clear(); }
-
-  void Push(int32_t value) {
-    DoublyNode* node = new DoublyNode(value);
-
-    node->next = head;
-
-    if (head) {
-      head->prev = node;
-    }
-
-    head = node;
-    ++size_;
-  }
-
-  bool Pop(int32_t& value) {
-    if (!head) {
-      return false;
-    }
-
-    DoublyNode* node = head;
-    value = node->data;
-
-    head = node->next;
-
-    if (head) {
-      head->prev = nullptr;
-    }
-
-    delete node;
-    --size_;
-
-    return true;
-  }
-
-  bool Head(int32_t& value) const {
-    if (!head) {
-      return false;
-    }
-
-    value = head->data;
-    return true;
-  }
-
-  size_t Size() const { return size_; }
-
-  bool Empty() const { return size_ == 0; }
-
-  void Clear() {
-    int32_t value;
-    while (Pop(value)) {
-    }
-  }
-};
-
-// ============================================================
-// Общие алгоритмы для обоих стеков
-// ============================================================
-
-// Вывод содержимого с восстановлением исходного порядка.
-template <typename Stack>
-static void Print(Stack& s) {
-  Stack temp;
-
-  std::cout << "Size: " << s.Size() << '\n';
-
-  int32_t value;
-  size_t i = 0;
-
-  while (s.Pop(value)) {
-    std::cout << i++ << " : " << value << '\n';
-    temp.Push(value);
-  }
-
-  while (temp.Pop(value)) {
-    s.Push(value);
-  }
-
-  std::cout << "------\n";
-}
-
-template <typename Stack>
-static void PrintBoth(Stack& s, Stack& d) {
-  if constexpr (std::is_same_v<Stack, SinglyStack>) {
-    std::cout << "--- Singly stack ---\n";
-  } else {
-    std::cout << "--- Doubly stack ---\n";
-  }
-
-  Print(s);
-  Print(d);
-}
-
-// Заполнение стека.
-template <typename Stack>
-static void Fill(Stack& s) {
-  s.Clear();
-
-  for (int32_t value : values) {
-    s.Push(value);
+// переложить count элементов (вершина from уходит на вершину to)
+template <typename T>
+void Move(Stack<T>& from, Stack<T>& to, size_t count) {
+  for (size_t i = 0; i < count; ++i) {
+    to.Push(from.Head());
+    from.Pop();
   }
 }
 
-template <typename Stack>
-static void Restore(Stack& s, Stack& d) {
-  Fill(s);
-  Fill(d);
+// печать от вершины, стек после печати восстанавливается
+template <typename T>
+void PrintItems(Stack<T>& stack) {
+  Stack<T> temp;
+  while (!stack.Empty()) {
+    std::cout << stack.Head() << ' ';
+    Move(stack, temp, 1);
+  }
+  Move(temp, stack, temp.GetSize());
 }
 
-// ============================================================
-// Задание 2
-// ============================================================
-
-// Добавление элемента в основание стека.
-template <typename Stack>
-static void PushBack(Stack& s, int32_t value) {
-  Stack temp;
-
-  int32_t current;
-
-  while (s.Pop(current)) {
-    temp.Push(current);
-  }
-
-  s.Push(value);
-
-  while (temp.Pop(current)) {
-    s.Push(current);
-  }
+template <typename T>
+void Print(const char* title, Stack<T>& stack) {
+  std::cout << title << ": ";
+  PrintItems(stack);
+  std::cout << '\n';
 }
 
-// Вставка элемента по индексу.
-// Индекс 0 соответствует вершине.
-template <typename Stack>
-static bool Insert(Stack& s, size_t index, int32_t value) {
-  if (index > s.Size()) {
-    return false;
+// index считается от вершины
+template <typename T>
+void Insert(Stack<T>& stack, size_t index, std::span<const T> data) {
+  Stack<T> temp;
+  Move(stack, temp, index);
+  for (size_t i = data.size(); i > 0; --i) {
+    stack.Push(data[i - 1]);
   }
-
-  Stack temp;
-  int32_t current;
-
-  for (size_t i = 0; i < index; ++i) {
-    s.Pop(current);
-    temp.Push(current);
-  }
-
-  s.Push(value);
-
-  while (temp.Pop(current)) {
-    s.Push(current);
-  }
-
-  return true;
+  Move(temp, stack, index);
 }
 
-// ============================================================
-// Задание 3
-// ============================================================
+template <typename T>
+void InsertAt(Stack<T>& stack, size_t index, const T& value) {
+  Insert(stack, index, std::span<const T>(&value, 1));
+}
 
-// Вставка перед первым найденным элементом.
-// Перед = ближе к вершине стека.
-template <typename Stack>
-static bool InsertBefore(Stack& s, int32_t target, int32_t value) {
-  Stack temp;
-  int32_t current;
-
-  while (s.Head(current) && current != target) {
-    s.Pop(current);
-    temp.Push(current);
+template <typename T>
+void EraseAt(Stack<T>& stack, size_t index, size_t count) {
+  Stack<T> temp;
+  Move(stack, temp, index);
+  for (size_t i = 0; i < count; ++i) {
+    stack.Pop();
   }
+  Move(temp, stack, index);
+}
 
-  if (s.Empty()) {
-    while (temp.Pop(current)) {
-      s.Push(current);
+// вернёт размер стека, если не нашли
+template <typename T>
+size_t Find(Stack<T>& stack, const T& value) {
+  Stack<T> temp;
+  while (!stack.Empty() && stack.Head() != value) {
+    Move(stack, temp, 1);
+  }
+  size_t index = temp.GetSize();
+  Move(temp, stack, index);
+  return index;
+}
+
+// сортировка вставками: на вершине sorted лежит наибольший
+template <typename T>
+void Sort(Stack<T>& stack) {
+  Stack<T> sorted;
+  while (!stack.Empty()) {
+    T value = stack.Head();
+    stack.Pop();
+
+    Stack<T> greater;
+    while (!sorted.Empty() && sorted.Head() > value) {
+      Move(sorted, greater, 1);
     }
+    sorted.Push(value);
+    Move(greater, sorted, greater.GetSize());
 
-    return false;
+    // отсортированная часть | оставшаяся
+    Stack<T> reversed;
+    Move(sorted, reversed, sorted.GetSize());
+    std::cout << "  шаг: ";
+    PrintItems(reversed);
+    std::cout << "| ";
+    PrintItems(stack);
+    std::cout << '\n';
+    Move(reversed, sorted, reversed.GetSize());
   }
-
-  s.Push(value);
-
-  while (temp.Pop(current)) {
-    s.Push(current);
-  }
-
-  return true;
+  Move(sorted, stack, sorted.GetSize());
 }
 
-// Вставка после первого найденного элемента.
-// После = дальше от вершины стека.
-template <typename Stack>
-static bool InsertAfter(Stack& s, int32_t target, int32_t value) {
-  Stack temp;
-  int32_t current;
-
-  while (s.Head(current) && current != target) {
-    s.Pop(current);
-    temp.Push(current);
+// вернёт размер стека, если не нашли
+template <typename T>
+size_t FindBySymbol(Stack<T>& stack, char symbol) {
+  Stack<T> temp;
+  while (!stack.Empty() && stack.Head()[0] != symbol) {
+    Move(stack, temp, 1);
   }
-
-  if (s.Empty()) {
-    while (temp.Pop(current)) {
-      s.Push(current);
-    }
-
-    return false;
-  }
-
-  // Временно убираем сам найденный элемент.
-  s.Pop(current);
-  temp.Push(current);
-
-  // Вставляем новый элемент под target.
-  s.Push(value);
-
-  // Возвращаем target и остальные элементы.
-  while (temp.Pop(current)) {
-    s.Push(current);
-  }
-
-  return true;
+  size_t index = temp.GetSize();
+  Move(temp, stack, index);
+  return index;
 }
-
-// ============================================================
-// Задание 4
-// ============================================================
-
-// Удаление k элементов начиная с индекса index.
-template <typename Stack>
-static bool Erase(Stack& s, size_t index, size_t k = 1) {
-  if (index > s.Size() || k > s.Size() - index) {
-    return false;
-  }
-
-  Stack temp;
-  int32_t current;
-
-  // Временно убираем элементы до нужного индекса.
-  for (size_t i = 0; i < index; ++i) {
-    s.Pop(current);
-    temp.Push(current);
-  }
-
-  // Удаляем k элементов.
-  for (size_t i = 0; i < k; ++i) {
-    s.Pop(current);
-  }
-
-  // Восстанавливаем верхнюю часть стека.
-  while (temp.Pop(current)) {
-    s.Push(current);
-  }
-
-  return true;
-}
-
-// Добавление k элементов из массива начиная с индекса index.
-template <typename Stack>
-static bool InsertRange(Stack& s, size_t index, const int32_t* values, size_t k) {
-  if (index > s.Size()) {
-    return false;
-  }
-
-  Stack temp;
-  int32_t current;
-
-  for (size_t i = 0; i < index; ++i) {
-    s.Pop(current);
-    temp.Push(current);
-  }
-
-  // Обратный порядок необходим, чтобы после Push
-  // элементы массива оказались в исходном порядке.
-  for (size_t i = k; i > 0; --i) {
-    s.Push(values[i - 1]);
-  }
-
-  while (temp.Pop(current)) {
-    s.Push(current);
-  }
-
-  return true;
-}
-
-// ============================================================
-// Задание 6
-// Сортировка вставками через дополнительный стек.
-//
-// Результат: от меньшего к большему при просмотре
-// от вершины к основанию.
-// ============================================================
-
-template <typename Stack>
-static void InsertionSort(Stack& s) {
-  Stack sorted;
-
-  int32_t current;
-  int32_t top;
-
-  while (s.Pop(current)) {
-    // Освобождаем место для вставки.
-    while (sorted.Head(top) && top > current) {
-      sorted.Pop(top);
-      s.Push(top);
-    }
-
-    sorted.Push(current);
-  }
-
-  // Переносим отсортированные элементы обратно.
-  while (sorted.Pop(current)) {
-    s.Push(current);
-  }
-}
-
-// ============================================================
-// Main
-// ============================================================
 
 int main() {
-  SinglyStack s;
-  DoublyStack d;
+  std::setlocale(LC_ALL, ".65001");
 
-  // ---------- Task 1 ----------
+  const std::array<int, 5> start = {1, 5, 3, 6, 7};
+  const std::array<int, 3> extra = {8, 2, 4};
 
-  Restore(s, d);
+  Stack<int> stack;
+  Insert<int>(stack, 0, start);
+  Print("Исходный", stack);
 
-  std::cout << "===== Task 1: created stacks =====\n";
-  PrintBoth(s, d);
+  stack.Push(10);
+  Print("1) В начало", stack);
 
-  // ---------- Task 2 ----------
+  InsertAt(stack, stack.GetSize(), 20);
+  Print("2) В конец", stack);
 
-  std::cout << "\n===== Task 2: Push(100) =====\n";
+  InsertAt(stack, 2, 30);
+  Print("3) По индексу 2", stack);
 
-  s.Push(100);
-  d.Push(100);
+  size_t index = Find(stack, 5);
+  if (index < stack.GetSize()) {
+    InsertAt(stack, index, 40);
+  }
+  Print("4) Перед 5", stack);
 
-  PrintBoth(s, d);
+  index = Find(stack, 3);
+  if (index < stack.GetSize()) {
+    InsertAt(stack, index + 1, 50);
+  }
+  Print("5) После 3", stack);
 
-  std::cout << "\n===== Task 2: PushBack(200) =====\n";
+  EraseAt(stack, 1, 3);
+  Print("6) Удалить 3 с индекса 1", stack);
 
-  PushBack(s, 200);
-  PushBack(d, 200);
+  Insert<int>(stack, 1, extra);
+  Print("7) Добавить 3 с индекса 1", stack);
 
-  PrintBoth(s, d);
+  Sort(stack);
+  Print("8) Сортировка", stack);
 
-  std::cout << "\n===== Task 2: Insert(3, 300) =====\n";
+  std::cout << "\nВариант 13\n";
+  const std::array<const char*, 5> words = {"apple", "banana", "cherry", "plum", "fig"};
 
-  Insert(s, 3, 300);
-  Insert(d, 3, 300);
+  Stack<const char*> strings;
+  Insert<const char*>(strings, 0, words);
+  Print("Исходный", strings);
 
-  PrintBoth(s, d);
+  EraseAt(strings, 0, 2);
+  Print("1) Удалить 2 первых", strings);
 
-  // ---------- Task 3 ----------
-
-  Restore(s, d);
-
-  std::cout << "\n===== Task 3: stacks restored =====\n";
-  PrintBoth(s, d);
-
-  std::cout << "\n===== Task 3: InsertBefore(7, 70) =====\n";
-
-  InsertBefore(s, 7, 70);
-  InsertBefore(d, 7, 70);
-
-  PrintBoth(s, d);
-
-  std::cout << "\n===== Task 3: InsertAfter(7, 71) =====\n";
-
-  InsertAfter(s, 7, 71);
-  InsertAfter(d, 7, 71);
-
-  PrintBoth(s, d);
-
-  // ---------- Task 4 ----------
-
-  Restore(s, d);
-
-  std::cout << "\n===== Task 4: stacks restored =====\n";
-  PrintBoth(s, d);
-
-  std::cout << "\n===== Task 4: Erase(" << kIndex << ", " << kK << ") =====\n";
-
-  Erase(s, kIndex, kK);
-  Erase(d, kIndex, kK);
-
-  PrintBoth(s, d);
-
-  std::cout << "\n===== Task 4: InsertRange(" << kIndex << ", " << kK << " elements) =====\n";
-
-  InsertRange(s, kIndex, kNewValues.data(), kK);
-  InsertRange(d, kIndex, kNewValues.data(), kK);
-
-  PrintBoth(s, d);
-
-  // ---------- Task 6 ----------
-
-  Restore(s, d);
-
-  std::cout << "\n===== Task 6: stacks restored =====\n";
-  PrintBoth(s, d);
-
-  std::cout << "\n===== Task 6: insertion sort =====\n";
-
-  InsertionSort(s);
-  InsertionSort(d);
-
-  PrintBoth(s, d);
-
-  // ---------- Task 7 ----------
-
-  std::cout << "\n===== Task 7: Clear() =====\n";
-
-  s.Clear();
-  d.Clear();
-
-  PrintBoth(s, d);
-
-  return 0;
+  index = FindBySymbol(strings, 'p');
+  if (index < strings.GetSize()) {
+    InsertAt<const char*>(strings, index + 1, "orange");
+  }
+  Print("2) После элемента на 'p'", strings);
 }

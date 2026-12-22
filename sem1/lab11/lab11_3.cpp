@@ -1,526 +1,174 @@
-
 #include <array>
-#include <cstddef>
-#include <cstdint>
+#include <clocale>
 #include <iostream>
+#include <span>
 
-constexpr size_t kNpos = SIZE_MAX;
+#include "Queue.h"
 
-constexpr size_t kSize = 8;
-constexpr std::array<int32_t, kSize> values = {1, 6, 2, 7, 5, 4, 1, 0};
-
-constexpr size_t kIndex = 2;
-constexpr size_t kK = 3;
-constexpr std::array<int32_t, kK> kNewValues = {10, 20, 30};
-
-// ============================================================
-// Односвязная очередь
-// ============================================================
-
-struct SinglyNode {
-  int32_t data;
-  SinglyNode* next;
-
-  explicit SinglyNode(int32_t value) : data(value), next(nullptr) {}
-};
-
-struct SinglyQueue {
-  SinglyNode* head = nullptr;
-  SinglyNode* tail = nullptr;
-  size_t size_ = 0;
-
-  ~SinglyQueue() { Clear(); }
-
-  // Добавление в конец очереди.
-  void Push(int32_t value) {
-    SinglyNode* node = new SinglyNode(value);
-
-    if (tail) {
-      tail->next = node;
-    } else {
-      head = node;
-    }
-
-    tail = node;
-    ++size_;
-  }
-
-  // Удаление из начала очереди.
-  bool Pop(int32_t& value) {
-    if (!head) {
-      return false;
-    }
-
-    SinglyNode* node = head;
-    value = node->data;
-
-    head = head->next;
-
-    if (!head) {
-      tail = nullptr;
-    }
-
-    delete node;
-    --size_;
-
-    return true;
-  }
-
-  // Получение первого элемента без удаления.
-  bool Head(int32_t& value) const {
-    if (!head) {
-      return false;
-    }
-
-    value = head->data;
-    return true;
-  }
-
-  size_t Size() const { return size_; }
-
-  bool Empty() const { return size_ == 0; }
-
-  void Clear() {
-    int32_t value;
-    while (Pop(value)) {
-    }
-  }
-};
-
-// ============================================================
-// Двусвязная очередь
-// ============================================================
-
-struct DoublyNode {
-  int32_t data;
-  DoublyNode* next;
-  DoublyNode* prev;
-
-  explicit DoublyNode(int32_t value) : data(value), next(nullptr), prev(nullptr) {}
-};
-
-struct DoublyQueue {
-  DoublyNode* head = nullptr;
-  DoublyNode* tail = nullptr;
-  size_t size_ = 0;
-
-  ~DoublyQueue() { Clear(); }
-
-  // Добавление в конец очереди.
-  void Push(int32_t value) {
-    DoublyNode* node = new DoublyNode(value);
-
-    node->prev = tail;
-
-    if (tail) {
-      tail->next = node;
-    } else {
-      head = node;
-    }
-
-    tail = node;
-    ++size_;
-  }
-
-  // Удаление из начала очереди.
-  bool Pop(int32_t& value) {
-    if (!head) {
-      return false;
-    }
-
-    DoublyNode* node = head;
-    value = node->data;
-
-    head = head->next;
-
-    if (head) {
-      head->prev = nullptr;
-    } else {
-      tail = nullptr;
-    }
-
-    delete node;
-    --size_;
-
-    return true;
-  }
-
-  bool Head(int32_t& value) const {
-    if (!head) {
-      return false;
-    }
-
-    value = head->data;
-    return true;
-  }
-
-  size_t Size() const { return size_; }
-
-  bool Empty() const { return size_ == 0; }
-
-  void Clear() {
-    int32_t value;
-    while (Pop(value)) {
-    }
-  }
-};
-
-// ============================================================
-// Общие функции
-// ============================================================
-
-// Вывод с сохранением исходного порядка.
-// Каждый элемент извлекается и сразу добавляется в конец.
-template <typename Queue>
-static void Print(Queue& q) {
-  const size_t count = q.Size();
-
-  std::cout << "Size: " << count << '\n';
-
-  int32_t value;
-
-  for (size_t i = 0; i < count; ++i) {
-    q.Pop(value);
-
-    std::cout << i << " : " << value << '\n';
-
-    q.Push(value);
-  }
-
-  std::cout << "------\n";
-}
-
-static void PrintBoth(SinglyQueue& s, DoublyQueue& d) {
-  std::cout << "--- Singly queue ---\n";
-  Print(s);
-
-  std::cout << "--- Doubly queue ---\n";
-  Print(d);
-}
-
-template <typename Queue>
-static void Fill(Queue& q) {
-  q.Clear();
-
-  for (int32_t value : values) {
-    q.Push(value);
+// печать с начала: каждый элемент уходит в конец, за полный круг порядок тот же
+template <typename T>
+void PrintItems(Queue<T>& queue) {
+  for (size_t i = 0; i < queue.GetSize(); ++i) {
+    std::cout << queue.Front() << ' ';
+    queue.PushBack(queue.Front());
+    queue.PopFront();
   }
 }
 
-static void Restore(SinglyQueue& s, DoublyQueue& d) {
-  Fill(s);
-  Fill(d);
+template <typename T>
+void Print(const char* title, Queue<T>& queue) {
+  std::cout << title << ": ";
+  PrintItems(queue);
+  std::cout << '\n';
 }
 
-// ============================================================
-// Задание 2
-// ============================================================
-
-// Вставка элемента по индексу.
-// Индекс 0 соответствует началу очереди.
-template <typename Queue>
-static bool Insert(Queue& q, size_t index, int32_t value) {
-  const size_t count = q.Size();
-
-  if (index > count) {
-    return false;
-  }
-
-  int32_t current;
-
-  // Обрабатываем ровно count исходных элементов.
-  for (size_t i = 0; i < count; ++i) {
-    q.Pop(current);
-
+template <typename T>
+void Insert(Queue<T>& queue, size_t index, std::span<const T> data) {
+  size_t size = queue.GetSize();
+  for (size_t i = 0; i <= size; ++i) {
     if (i == index) {
-      q.Push(value);
-    }
-
-    q.Push(current);
-  }
-
-  // Вставка в конец.
-  if (index == count) {
-    q.Push(value);
-  }
-
-  return true;
-}
-
-// Добавление в начало.
-// В самом интерфейсе очереди такой операции нет.
-template <typename Queue>
-static void PushFront(Queue& q, int32_t value) {
-  Insert(q, 0, value);
-}
-
-// Добавление в конец.
-// Это обычный Push.
-template <typename Queue>
-static void PushBack(Queue& q, int32_t value) {
-  q.Push(value);
-}
-
-// ============================================================
-// Задание 3
-// ============================================================
-
-// Вставка перед первым найденным элементом.
-template <typename Queue>
-static bool InsertBefore(Queue& q, int32_t target, int32_t value) {
-  const size_t count = q.Size();
-  bool inserted = false;
-
-  int32_t current;
-
-  for (size_t i = 0; i < count; ++i) {
-    q.Pop(current);
-
-    if (!inserted && current == target) {
-      q.Push(value);
-      inserted = true;
-    }
-
-    q.Push(current);
-  }
-
-  return inserted;
-}
-
-// Вставка после первого найденного элемента.
-template <typename Queue>
-static bool InsertAfter(Queue& q, int32_t target, int32_t value) {
-  const size_t count = q.Size();
-  bool inserted = false;
-
-  int32_t current;
-
-  for (size_t i = 0; i < count; ++i) {
-    q.Pop(current);
-
-    q.Push(current);
-
-    if (!inserted && current == target) {
-      q.Push(value);
-      inserted = true;
-    }
-  }
-
-  return inserted;
-}
-
-// ============================================================
-// Задание 4
-// ============================================================
-
-// Удаление k элементов начиная с индекса index.
-template <typename Queue>
-static bool Erase(Queue& q, size_t index, size_t k = 1) {
-  const size_t count = q.Size();
-
-  if (index > count || k > count - index) {
-    return false;
-  }
-
-  int32_t current;
-
-  for (size_t i = 0; i < count; ++i) {
-    q.Pop(current);
-
-    // Сохраняем только элементы вне удаляемого диапазона.
-    if (i < index || i >= index + k) {
-      q.Push(current);
-    }
-  }
-
-  return true;
-}
-
-// Добавление k элементов из массива по заданному индексу.
-template <typename Queue>
-static bool InsertRange(Queue& q, size_t index, const int32_t* values, size_t k) {
-  const size_t count = q.Size();
-
-  if (index > count) {
-    return false;
-  }
-
-  int32_t current;
-
-  for (size_t i = 0; i < count; ++i) {
-    q.Pop(current);
-
-    if (i == index) {
-      for (size_t j = 0; j < k; ++j) {
-        q.Push(values[j]);
+      for (size_t j = 0; j < data.size(); ++j) {
+        queue.PushBack(data[j]);
       }
     }
-
-    q.Push(current);
-  }
-
-  // Вставка в конец.
-  if (index == count) {
-    for (size_t j = 0; j < k; ++j) {
-      q.Push(values[j]);
+    if (i < size) {
+      queue.PushBack(queue.Front());
+      queue.PopFront();
     }
   }
-
-  return true;
 }
 
-// ============================================================
-// Задание 6
-// Сортировка вставками через дополнительную очередь.
-// Порядок: по возрастанию от Head к Tail.
-// ============================================================
+template <typename T>
+void InsertAt(Queue<T>& queue, size_t index, const T& value) {
+  Insert(queue, index, std::span<const T>(&value, 1));
+}
 
-// Вставка элемента в уже отсортированную очередь.
-template <typename Queue>
-static void InsertSorted(Queue& q, int32_t value) {
-  const size_t count = q.Size();
-
-  bool inserted = false;
-  int32_t current;
-
-  for (size_t i = 0; i < count; ++i) {
-    q.Pop(current);
-
-    // Находим первое значение, большее нового.
-    if (!inserted && value < current) {
-      q.Push(value);
-      inserted = true;
+template <typename T>
+void EraseAt(Queue<T>& queue, size_t index, size_t count) {
+  size_t size = queue.GetSize();
+  for (size_t i = 0; i < size; ++i) {
+    if (i < index || i >= index + count) {
+      queue.PushBack(queue.Front());
     }
-
-    q.Push(current);
-  }
-
-  // Если подходящей позиции не нашлось,
-  // добавляем элемент в конец.
-  if (!inserted) {
-    q.Push(value);
+    queue.PopFront();
   }
 }
 
-template <typename Queue>
-static void InsertionSort(Queue& q) {
-  Queue sorted;
-
-  int32_t current;
-
-  // Извлекаем элементы исходной очереди по одному.
-  while (q.Pop(current)) {
-    InsertSorted(sorted, current);
+// вернёт размер очереди, если не нашли
+template <typename T>
+size_t Find(Queue<T>& queue, const T& value) {
+  size_t size = queue.GetSize();
+  size_t index = size;
+  for (size_t i = 0; i < size; ++i) {
+    if (index == size && queue.Front() == value) {
+      index = i;
+    }
+    queue.PushBack(queue.Front());
+    queue.PopFront();
   }
+  return index;
+}
 
-  // Переносим результат обратно.
-  while (sorted.Pop(current)) {
-    q.Push(current);
+// сортировка вставками через вторую очередь
+template <typename T>
+void Sort(Queue<T>& queue) {
+  Queue<T> sorted;
+  while (!queue.Empty()) {
+    T value = queue.Front();
+    queue.PopFront();
+
+    size_t index = 0;
+    size_t size = sorted.GetSize();
+    for (size_t i = 0; i < size; ++i) {
+      if (sorted.Front() <= value) {
+        ++index;
+      }
+      sorted.PushBack(sorted.Front());
+      sorted.PopFront();
+    }
+    InsertAt(sorted, index, value);
+
+    // отсортированная часть | оставшаяся
+    std::cout << "  шаг: ";
+    PrintItems(sorted);
+    std::cout << "| ";
+    PrintItems(queue);
+    std::cout << '\n';
+  }
+  while (!sorted.Empty()) {
+    queue.PushBack(sorted.Front());
+    sorted.PopFront();
   }
 }
 
-// ============================================================
-// Main
-// ============================================================
+// вернёт размер очереди, если не нашли
+template <typename T>
+size_t FindBySymbol(Queue<T>& queue, char symbol) {
+  size_t size = queue.GetSize();
+  size_t index = size;
+  for (size_t i = 0; i < size; ++i) {
+    if (index == size && queue.Front()[0] == symbol) {
+      index = i;
+    }
+    queue.PushBack(queue.Front());
+    queue.PopFront();
+  }
+  return index;
+}
 
 int main() {
-  SinglyQueue s;
-  DoublyQueue d;
+  std::setlocale(LC_ALL, ".65001");
 
-  // ---------- Task 1 ----------
+  const std::array<int, 5> start = {1, 5, 3, 6, 7};
+  const std::array<int, 3> extra = {8, 2, 4};
 
-  Restore(s, d);
+  Queue<int> queue;
+  Insert<int>(queue, 0, start);
+  Print("Исходный", queue);
 
-  std::cout << "===== Task 1: created queues =====\n";
-  PrintBoth(s, d);
+  InsertAt(queue, 0, 10);
+  Print("1) В начало", queue);
 
-  // ---------- Task 2 ----------
+  queue.PushBack(20);
+  Print("2) В конец", queue);
 
-  std::cout << "\n===== Task 2: PushFront(100) =====\n";
+  InsertAt(queue, 2, 30);
+  Print("3) По индексу 2", queue);
 
-  PushFront(s, 100);
-  PushFront(d, 100);
+  size_t index = Find(queue, 5);
+  if (index < queue.GetSize()) {
+    InsertAt(queue, index, 40);
+  }
+  Print("4) Перед 5", queue);
 
-  PrintBoth(s, d);
+  index = Find(queue, 3);
+  if (index < queue.GetSize()) {
+    InsertAt(queue, index + 1, 50);
+  }
+  Print("5) После 3", queue);
 
-  std::cout << "\n===== Task 2: PushBack(200) =====\n";
+  EraseAt(queue, 1, 3);
+  Print("6) Удалить 3 с индекса 1", queue);
 
-  PushBack(s, 200);
-  PushBack(d, 200);
+  Insert<int>(queue, 1, extra);
+  Print("7) Добавить 3 с индекса 1", queue);
 
-  PrintBoth(s, d);
+  Sort(queue);
+  Print("8) Сортировка", queue);
 
-  std::cout << "\n===== Task 2: Insert(3, 300) =====\n";
+  std::cout << "\nВариант 13\n";
+  const std::array<const char*, 5> words = {"apple", "banana", "cherry", "plum", "fig"};
 
-  Insert(s, 3, 300);
-  Insert(d, 3, 300);
+  Queue<const char*> strings;
+  Insert<const char*>(strings, 0, words);
+  Print("Исходный", strings);
 
-  PrintBoth(s, d);
+  EraseAt(strings, 0, 2);
+  Print("1) Удалить 2 первых", strings);
 
-  // ---------- Task 3 ----------
-
-  Restore(s, d);
-
-  std::cout << "\n===== Task 3: queues restored =====\n";
-  PrintBoth(s, d);
-
-  std::cout << "\n===== Task 3: InsertBefore(7, 70) =====\n";
-
-  InsertBefore(s, 7, 70);
-  InsertBefore(d, 7, 70);
-
-  PrintBoth(s, d);
-
-  std::cout << "\n===== Task 3: InsertAfter(7, 71) =====\n";
-
-  InsertAfter(s, 7, 71);
-  InsertAfter(d, 7, 71);
-
-  PrintBoth(s, d);
-
-  // ---------- Task 4 ----------
-
-  Restore(s, d);
-
-  std::cout << "\n===== Task 4: queues restored =====\n";
-  PrintBoth(s, d);
-
-  std::cout << "\n===== Task 4: Erase(" << kIndex << ", " << kK << ") =====\n";
-
-  Erase(s, kIndex, kK);
-  Erase(d, kIndex, kK);
-
-  PrintBoth(s, d);
-
-  std::cout << "\n===== Task 4: InsertRange(" << kIndex << ", " << kK << " elements) =====\n";
-
-  InsertRange(s, kIndex, kNewValues.data(), kK);
-  InsertRange(d, kIndex, kNewValues.data(), kK);
-
-  PrintBoth(s, d);
-
-  // ---------- Task 6 ----------
-
-  Restore(s, d);
-
-  std::cout << "\n===== Task 6: queues restored =====\n";
-  PrintBoth(s, d);
-
-  std::cout << "\n===== Task 6: insertion sort =====\n";
-
-  InsertionSort(s);
-  InsertionSort(d);
-
-  PrintBoth(s, d);
-
-  // ---------- Task 7 ----------
-
-  std::cout << "\n===== Task 7: Clear() =====\n";
-
-  s.Clear();
-  d.Clear();
-
-  PrintBoth(s, d);
-
-  return 0;
+  index = FindBySymbol(strings, 'p');
+  if (index < strings.GetSize()) {
+    InsertAt<const char*>(strings, index + 1, "orange");
+  }
+  Print("2) После элемента на 'p'", strings);
 }
